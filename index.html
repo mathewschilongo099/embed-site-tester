@@ -48,6 +48,10 @@
     .player-stage iframe{width:100%;height:100%;min-height:0;border:0;display:block;background:#000}
     .player-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
     .embed-code{width:100%;min-height:110px;margin-top:12px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#070b14;color:#dce6ff;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}
+    .crop-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:12px}
+    .crop-controls input[type=range]{padding:0;accent-color:var(--accent)}
+    .crop-controls output{font-weight:800;min-width:76px;text-align:right}
+    @media(max-width:650px){.crop-controls{grid-template-columns:1fr}}
     .player-note{font-size:.88rem}
     .hint{font-size:.88rem}
     .notice{border-left:3px solid var(--accent2);padding:9px 12px;background:#0b1322;border-radius:0 9px 9px 0}
@@ -141,6 +145,14 @@
       <input id="playerUrl" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://provider.example/embed/player-id">
       <button id="showPlayer" type="button">Show player</button>
     </div>
+    <div class="crop-controls">
+      <div>
+        <label for="cropTop">Crop webpage from top (move video into view)</label>
+        <input id="cropTop" type="range" min="0" max="1600" step="10" value="400">
+      </div>
+      <output id="cropTopValue" for="cropTop">400 px</output>
+    </div>
+    <p class="hint">Adjust this slider until only the video region is visible. The crop is visual; it does not extract the video stream.</p>
     <div class="player-actions">
       <button id="playerFullscreen" class="secondary" type="button">Enter full screen</button>
       <button id="copyPlayerUrl" class="secondary" type="button">Copy player URL</button>
@@ -266,8 +278,18 @@
   }
   function makeIframeCode(url) {
     const safeUrl = url.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-    return '<iframe src="' + safeUrl + '" width="100%" height="500" style="aspect-ratio:16/9;border:0;background:#000" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>';
+    const cropTop = Number($('cropTop').value) || 0;
+    const iframeHeight = Math.max(1800, cropTop + 900);
+    return '<div style="position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000;">\\n' +
+      '  <iframe src="' + safeUrl + '" title="Cropped embedded video page" style="position:absolute;top:-' + cropTop + 'px;left:0;width:100%;height:' + iframeHeight + 'px;border:0;background:#000;" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>\\n' +
+      '</div>';
   }
+  $('cropTop').addEventListener('input', () => {
+    $('cropTopValue').textContent = $('cropTop').value + ' px';
+    if (activePlayerUrl) {
+      $('embedCode').value = makeIframeCode(activePlayerUrl);
+    }
+  });
   $('showPlayer').addEventListener('click', () => {
     const url = normalizePlayerUrl();
     if (!url) return;
