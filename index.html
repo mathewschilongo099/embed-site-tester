@@ -1,82 +1,232 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="Test whether a website can be displayed inside an iframe. Preview, resize, and open sites safely.">
   <title>Embed Site Tester</title>
   <style>
-    :root { color-scheme: dark; --bg:#0b1020; --panel:#151d31; --line:#2a3651; --muted:#aab6ce; --accent:#7c9cff; }
-    * { box-sizing:border-box; }
-    body { margin:0; font:16px/1.5 system-ui, sans-serif; background:var(--bg); color:#f4f7ff; }
-    main { max-width:1050px; margin:0 auto; padding:24px 16px 48px; }
-    h1 { margin:0 0 6px; font-size:clamp(1.6rem,5vw,2.2rem); }
-    p { color:var(--muted); }
-    .panel { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px; margin:18px 0; }
-    label { display:block; font-weight:650; margin-bottom:8px; }
-    input { width:100%; padding:13px; border-radius:10px; border:1px solid var(--line); background:#0b1020; color:white; }
-    .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
-    button { border:0; border-radius:10px; padding:11px 16px; font-weight:700; cursor:pointer; background:var(--accent); color:#071027; }
-    button.secondary { background:#26334d; color:#f4f7ff; }
-    .framewrap { overflow:hidden; border:1px solid var(--line); border-radius:12px; background:#05070c; }
-    iframe { display:block; width:100%; height:min(70vh,700px); min-height:420px; border:0; background:#05070c; }
-    .status { padding:12px; border-radius:10px; background:#0b1020; border:1px solid var(--line); }
-    .small { font-size:.9rem; }
-    code { color:#c9d6ff; overflow-wrap:anywhere; }
-    @media(max-width:600px) { iframe { min-height:360px; height:65vh; } }
+    :root{color-scheme:dark;--bg:#080d19;--panel:#111a2b;--panel2:#0b1322;--line:#263550;--muted:#a5b4cc;--text:#f4f7ff;--accent:#8ba8ff;--accent2:#6ee7d2;--danger:#ff9caa}
+    *{box-sizing:border-box}
+    body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(ellipse at top,#172442 0,var(--bg) 55%);color:var(--text)}
+    main{width:min(1120px,100%);margin:auto;padding:28px 18px 56px}
+    header{margin-bottom:24px}
+    .eyebrow{color:var(--accent2);font-weight:800;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase}
+    h1{margin:5px 0;font-size:clamp(1.8rem,5vw,2.8rem);line-height:1.15;letter-spacing:-.04em}
+    p{color:var(--muted);margin:8px 0}
+    .panel{background:linear-gradient(145deg,#141e31,var(--panel));border:1px solid var(--line);border-radius:18px;padding:20px;margin:16px 0;box-shadow:0 12px 30px #0002}
+    label{display:block;font-weight:700;margin-bottom:8px}
+    input,select{width:100%;min-width:0;padding:12px 13px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);font:inherit}
+    input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .urlrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+    .actions,.quicklinks,.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px;align-items:center}
+    button{border:0;border-radius:10px;padding:11px 15px;font:700 .95rem system-ui;cursor:pointer;background:var(--accent);color:#071027;transition:filter .15s,transform .15s}
+    button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+    button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+    button.secondary{background:#263650;color:var(--text)}
+    button.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+    .quicklinks button{font-size:.85rem;padding:8px 11px}
+    .options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+    .options label{font-size:.9rem}
+    .status{display:flex;gap:10px;align-items:flex-start;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);overflow-wrap:anywhere}
+    .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);margin-top:7px;flex:0 0 auto}
+    .status[data-kind="success"] .dot{background:var(--accent2)}
+    .status[data-kind="warning"] .dot{background:#ffc66d}
+    .status[data-kind="error"] .dot{background:var(--danger)}
+    .framehead{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0 10px}
+    .framehead strong{overflow-wrap:anywhere}
+    .framewrap{overflow:auto;border:1px solid var(--line);border-radius:13px;background:#05070c}
+    iframe{display:block;width:100%;height:650px;min-height:360px;border:0;background:#05070c}
+    .framewrap.mobile iframe{width:390px;max-width:100%;height:780px;margin:auto}
+    .framewrap.tablet iframe{width:768px;max-width:100%;height:900px;margin:auto}
+    .hint{font-size:.88rem}
+    .notice{border-left:3px solid var(--accent2);padding:9px 12px;background:#0b1322;border-radius:0 9px 9px 0}
+    footer{font-size:.85rem;text-align:center;color:var(--muted);margin-top:24px}
+    @media(max-width:650px){main{padding:20px 12px 36px}.panel{padding:15px}.urlrow{grid-template-columns:1fr}.options{grid-template-columns:1fr 1fr}iframe{height:65vh;min-height:360px}}
+    @media(max-width:400px){.options{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
 <main>
-  <h1>Embed Site Tester</h1>
-  <p>Try displaying a website in an iframe to see whether its owner permits framing.</p>
-  <section class="panel">
-    <label for="url">Website URL</label>
-    <input id="url" type="url" inputmode="url" placeholder="https://example.com" />
+  <header>
+    <div class="eyebrow">Website utility</div>
+    <h1>Embed Site Tester</h1>
+    <p>Check whether a website allows itself to be shown inside an iframe. Preview it, try different screen sizes, or open it separately.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="input-title">
+    <h2 id="input-title" style="margin:0 0 14px;font-size:1.2rem">Test a website</h2>
+    <label for="url">Website address</label>
+    <div class="urlrow">
+      <input id="url" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="example.com or https://example.com" aria-describedby="url-help">
+      <button id="load" type="button">Load preview</button>
+    </div>
+    <p id="url-help" class="hint">Paste a full link or enter a domain name. Domains without a protocol will use HTTPS.</p>
     <div class="actions">
-      <button id="load">Load in frame</button>
-      <button class="secondary" id="open">Open in new tab</button>
-      <button class="secondary" id="clear">Clear</button>
+      <button id="open" class="secondary" type="button">Open in new tab</button>
+      <button id="copy" class="secondary" type="button">Copy URL</button>
+      <button id="clear" class="ghost" type="button">Clear test</button>
     </div>
-    <p class="small">For best results, use HTTPS URLs. This tool only tests ordinary iframe display; it does not extract streams or bypass access controls.</p>
-  </section>
-  <section class="panel">
-    <div class="status" id="status" role="status">Waiting for a URL.</div>
-    <div class="framewrap" style="margin-top:14px">
-      <iframe id="frame" title="Embedded site test" src="about:blank" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; autoplay; picture-in-picture" allowfullscreen></iframe>
+    <div class="quicklinks" aria-label="Example websites">
+      <span class="hint">Try examples:</span>
+      <button class="ghost sample" data-url="https://example.com" type="button">Example.com</button>
+      <button class="ghost sample" data-url="https://www.wikipedia.org" type="button">Wikipedia</button>
+      <button class="ghost sample" data-url="https://www.google.com" type="button">Google</button>
     </div>
-    <p class="small">Important: a blank frame may mean the site blocks embedding, requires cookies/login, or uses browser restrictions. Browsers do not expose a reliable reason to this tester.</p>
+    <div class="options">
+      <div>
+        <label for="view">Preview size</label>
+        <select id="view">
+          <option value="desktop">Desktop (full width)</option>
+          <option value="tablet">Tablet</option>
+          <option value="mobile">Mobile phone</option>
+        </select>
+      </div>
+      <div>
+        <label for="height">Frame height</label>
+        <select id="height">
+          <option value="500">500 px</option>
+          <option value="650" selected>650 px</option>
+          <option value="800">800 px</option>
+          <option value="1000">1000 px</option>
+        </select>
+      </div>
+      <div>
+        <label for="refresh">Preview controls</label>
+        <button id="reload" class="secondary" type="button" style="width:100%">Reload frame</button>
+      </div>
+    </div>
   </section>
+
+  <section class="panel" aria-labelledby="preview-title">
+    <div class="status" id="status" role="status" aria-live="polite" data-kind="info">
+      <span class="dot" aria-hidden="true"></span>
+      <div><strong id="status-title">Ready to test</strong><div id="status-message" class="hint">Enter a website address and select Load preview.</div></div>
+    </div>
+    <div class="framehead">
+      <strong id="current-url">No website loaded</strong>
+      <span class="hint" id="frame-size">Desktop preview</span>
+    </div>
+    <div class="framewrap" id="framewrap">
+      <iframe id="frame" title="Website preview" src="about:blank" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; autoplay; picture-in-picture" allowfullscreen></iframe>
+    </div>
+    <p class="notice hint">Important: this tool cannot bypass a website's embedding restrictions. If a site blocks iframe display, the preview may be blank or show an error. Browser security also prevents this tool from reading the embedded page to confirm whether it fully rendered.</p>
+  </section>
+  <footer>Simple, browser-based iframe testing. No URL is sent to a separate testing server by this page.</footer>
 </main>
 <script>
-  const urlInput = document.querySelector('#url');
-  const frame = document.querySelector('#frame');
-  const status = document.querySelector('#status');
-  function validUrl() {
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const urlInput = $('url');
+  const frame = $('frame');
+  const status = $('status');
+  const statusTitle = $('status-title');
+  const statusMessage = $('status-message');
+  const framewrap = $('framewrap');
+  let currentUrl = '';
+  let loadTimer = null;
+  let loadStartedAt = 0;
+
+  function setStatus(kind, title, message) {
+    status.dataset.kind = kind;
+    statusTitle.textContent = title;
+    statusMessage.textContent = message;
+  }
+  function parseUrl() {
+    let value = urlInput.value.trim();
+    if (!value) {
+      setStatus('error', 'Website address required', 'Enter a domain or URL, for example example.com.');
+      urlInput.focus();
+      return null;
+    }
+    if (!/^[a-zA-Z][a-zA-Z\d+.-]*:\/\//.test(value)) value = 'https://' + value;
     try {
-      const u = new URL(urlInput.value.trim());
-      if (!['http:', 'https:'].includes(u.protocol)) throw new Error();
-      return u.href;
+      const parsed = new URL(value);
+      if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname || parsed.hostname.includes(' ')) throw new Error('invalid');
+      return parsed.href;
     } catch {
-      status.textContent = 'Enter a valid http:// or https:// URL.';
+      setStatus('error', 'Invalid address', 'Use a valid website address beginning with http:// or https://.');
+      urlInput.focus();
       return null;
     }
   }
-  document.querySelector('#load').addEventListener('click', () => {
-    const url = validUrl();
+  function loadSite(value) {
+    const url = value || parseUrl();
     if (!url) return;
+    currentUrl = url;
+    urlInput.value = url;
+    $('current-url').textContent = url;
+    setStatus('info', 'Loading preview…', 'The browser is attempting to display the website. Please wait.');
+    loadStartedAt = Date.now();
+    clearTimeout(loadTimer);
     frame.src = url;
-    status.textContent = 'Attempting to load: ' + url + ' — check the frame below.';
-  });
-  document.querySelector('#open').addEventListener('click', () => {
-    const url = validUrl();
+    loadTimer = setTimeout(() => {
+      setStatus('warning', 'Still waiting for the page', 'The website may be slow or may restrict embedding. Try Open in new tab to check the address.');
+    }, 12000);
+  }
+  $('load').addEventListener('click', () => loadSite());
+  $('open').addEventListener('click', () => {
+    const url = currentUrl || parseUrl();
     if (url) window.open(url, '_blank', 'noopener,noreferrer');
   });
-  document.querySelector('#clear').addEventListener('click', () => {
+  $('copy').addEventListener('click', async () => {
+    const url = currentUrl || parseUrl();
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      setStatus('success', 'URL copied', 'The website address has been copied to your clipboard.');
+    } catch {
+      urlInput.focus(); urlInput.select();
+      setStatus('warning', 'Copy not available', 'The browser could not copy automatically. The URL is selected; copy it manually.');
+    }
+  });
+  $('clear').addEventListener('click', () => {
+    clearTimeout(loadTimer);
+    currentUrl = '';
     urlInput.value = '';
     frame.src = 'about:blank';
-    status.textContent = 'Cleared. Waiting for a URL.';
+    $('current-url').textContent = 'No website loaded';
+    setStatus('info', 'Test cleared', 'Enter a website address to start another test.');
+    urlInput.focus();
   });
-  urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') document.querySelector('#load').click(); });
+  $('reload').addEventListener('click', () => {
+    if (!currentUrl) {
+      setStatus('warning', 'Nothing to reload', 'Load a website preview first.');
+      return;
+    }
+    setStatus('info', 'Reloading preview…', 'The browser is refreshing the embedded website.');
+    loadStartedAt = Date.now();
+    clearTimeout(loadTimer);
+    frame.src = currentUrl;
+    loadTimer = setTimeout(() => setStatus('warning', 'Still waiting for the page', 'The site may be slow or may restrict iframe embedding.'), 12000);
+  });
+  frame.addEventListener('load', () => {
+    if (!currentUrl || frame.src === 'about:blank') return;
+    clearTimeout(loadTimer);
+    const seconds = Math.max(0.1, (Date.now() - loadStartedAt) / 1000).toFixed(1);
+    setStatus('success', 'Frame load event received', 'The browser fired the iframe load event after ' + seconds + ' seconds. This does not guarantee the website content is visible; some sites block framing.');
+  });
+  $('view').addEventListener('change', () => {
+    framewrap.classList.remove('mobile', 'tablet');
+    const view = $('view').value;
+    if (view !== 'desktop') framewrap.classList.add(view);
+    $('frame-size').textContent = view === 'mobile' ? 'Mobile preview · 390 px' : view === 'tablet' ? 'Tablet preview · 768 px' : 'Desktop preview · full width';
+  });
+  $('height').addEventListener('change', () => {
+    if ($('view').value === 'desktop') frame.style.height = $('height').value + 'px';
+  });
+  document.querySelectorAll('.sample').forEach(button => {
+    button.addEventListener('click', () => {
+      urlInput.value = button.dataset.url;
+      loadSite(button.dataset.url);
+    });
+  });
+  urlInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') loadSite();
+  });
+})();
 </script>
 </body>
 </html>
