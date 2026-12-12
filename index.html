@@ -37,6 +37,10 @@
     .framehead{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0 10px}
     .framehead strong{overflow-wrap:anywhere}
     .framewrap{overflow:auto;border:1px solid var(--line);border-radius:13px;background:#05070c}
+    #remoteWrap[hidden]{display:none}
+    .remote-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:14px}
+    .remote-tools .hint{grid-column:1/-1}
+    @media(max-width:650px){.remote-tools{grid-template-columns:1fr}}
     iframe{display:block;width:100%;height:650px;min-height:360px;border:0;background:#05070c}
     .framewrap.mobile iframe{width:390px;max-width:100%;height:780px;margin:auto}
     .framewrap.tablet iframe{width:768px;max-width:100%;height:900px;margin:auto}
@@ -73,6 +77,14 @@
       <button class="ghost sample" data-url="https://example.com" type="button">Example.com · demo</button>
       <button class="ghost sample" data-url="https://httpbin.org/html" type="button">HTTPBin · HTML demo</button>
       <button class="ghost sample" data-url="https://info.cern.ch" type="button">CERN · simple website</button>
+    </div>
+    <div class="remote-tools">
+      <div>
+        <label for="remoteKey">Remote viewer access key</label>
+        <input id="remoteKey" type="password" autocomplete="off" placeholder="Access key configured by the site owner">
+      </div>
+      <button id="remoteLaunch" type="button">Launch advanced viewer</button>
+      <p class="hint">Advanced mode opens the site in a hosted remote browser. The access key protects your Browserless usage. Remote sessions are temporary (about 2 minutes).</p>
     </div>
     <div class="options">
       <div>
@@ -111,9 +123,12 @@
     <div class="framewrap" id="framewrap">
       <iframe id="frame" title="Website preview" src="about:blank" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; autoplay; picture-in-picture" allowfullscreen></iframe>
     </div>
+    <div class="framewrap" id="remoteWrap" hidden>
+      <iframe id="remoteFrame" title="Interactive remote browser viewer" src="about:blank" sandbox="allow-scripts allow-same-origin" allow="clipboard-read; clipboard-write; fullscreen" referrerpolicy="no-referrer" allowfullscreen></iframe>
+    </div>
     <p class="notice hint">Some websites (for example, search engines and social networks) deliberately refuse to load inside frames. This is controlled by the website owner and browser security. Use the demo buttons first to confirm the preview itself is working. A frame load event alone cannot prove that the content is visible.</p>
   </section>
-  <footer>Simple, browser-based iframe testing. No URL is sent to a separate testing server by this page.</footer>
+  <footer>Standard iframe preview runs in your browser. Advanced mode sends the URL to the configured remote browser provider to create a temporary interactive session.</footer>
 </main>
 <script>
 (() => {
@@ -125,6 +140,8 @@
   const statusTitle = $('status-title');
   const statusMessage = $('status-message');
   const framewrap = $('framewrap');
+  const remoteWrap = $('remoteWrap');
+  const remoteFrame = $('remoteFrame');
   let currentUrl = '';
   let loadTimer = null;
   let loadStartedAt = 0;
@@ -156,6 +173,8 @@
     const url = value || parseUrl();
     if (!url) return;
     currentUrl = url;
+    remoteWrap.hidden = true;
+    framewrap.hidden = false;
     urlInput.value = url;
     $('current-url').textContent = url;
     setStatus('info', 'Loading preview…', 'The browser is attempting to display the website. Please wait.');
@@ -166,6 +185,41 @@
       setStatus('warning', 'Still waiting for the page', 'The website may be slow or may restrict embedding. Try Open in new tab to check the address.');
     }, 12000);
   }
+  $('remoteLaunch').addEventListener('click', async () => {
+    const url = parseUrl();
+    if (!url) return;
+    const accessKey = $('remoteKey').value.trim();
+    if (!accessKey) {
+      setStatus('error', 'Access key required', 'Enter the remote viewer access key configured by the site owner.');
+      $('remoteKey').focus();
+      return;
+    }
+    const launchButton = $('remoteLaunch');
+    launchButton.disabled = true;
+    launchButton.textContent = 'Starting remote browser…';
+    setStatus('info', 'Starting advanced viewer', 'Connecting to the hosted browser and opening the target website.');
+    try {
+      const response = await fetch('/api/remote-view', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, accessKey })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Remote viewer could not start.');
+      currentUrl = url;
+      urlInput.value = url;
+      $('current-url').textContent = url;
+      framewrap.hidden = true;
+      remoteWrap.hidden = false;
+      remoteFrame.src = result.viewerUrl;
+      setStatus('success', 'Remote browser started', 'The remote browser is embedded below. It is interactive and expires after about ' + result.expiresInSeconds + ' seconds.');
+    } catch (error) {
+      setStatus('error', 'Remote viewer failed', error.message || 'Could not start remote browser. Check configuration and try again.');
+    } finally {
+      launchButton.disabled = false;
+      launchButton.textContent = 'Launch advanced viewer';
+    }
+  });
   $('load').addEventListener('click', () => loadSite());
   $('open').addEventListener('click', () => {
     const url = currentUrl || parseUrl();
@@ -187,6 +241,9 @@
     currentUrl = '';
     urlInput.value = '';
     frame.src = 'about:blank';
+    remoteFrame.src = 'about:blank';
+    remoteWrap.hidden = true;
+    framewrap.hidden = false;
     $('current-url').textContent = 'No website loaded';
     setStatus('info', 'Test cleared', 'Enter a website address to start another test.');
     urlInput.focus();
