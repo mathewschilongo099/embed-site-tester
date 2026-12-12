@@ -45,7 +45,8 @@
     .framewrap.mobile iframe{width:390px;max-width:100%;height:780px;margin:auto}
     .framewrap.tablet iframe{width:768px;max-width:100%;height:900px;margin:auto}
     .player-stage{position:relative;width:100%;aspect-ratio:16/9;min-height:220px;background:#000;border:1px solid #30394b;border-radius:14px;overflow:hidden}
-    .player-stage iframe{width:100%;height:100%;min-height:0;border:0;display:block;background:#000}
+    .player-stage iframe{position:absolute;left:0;top:0;width:100%;height:1800px;min-height:0;border:0;display:block;background:#000}
+    .player-stage{isolation:isolate}
     .player-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
     .embed-code{width:100%;min-height:110px;margin-top:12px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#070b14;color:#dce6ff;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}
     .crop-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:12px}
@@ -152,7 +153,7 @@
       </div>
       <output id="cropTopValue" for="cropTop">400 px</output>
     </div>
-    <p class="hint">Adjust this slider until only the video region is visible. The crop is visual; it does not extract the video stream.</p>
+    <p class="hint">Move the slider to position the desired part of the webpage inside the fixed video frame. The preview updates as you move it. This crops the visible webpage, not the underlying video stream.</p>
     <div class="player-actions">
       <button id="playerFullscreen" class="secondary" type="button">Enter full screen</button>
       <button id="copyPlayerUrl" class="secondary" type="button">Copy player URL</button>
@@ -279,13 +280,16 @@
   function makeIframeCode(url) {
     const safeUrl = url.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
     const cropTop = Number($('cropTop').value) || 0;
-    const iframeHeight = Math.max(1800, cropTop + 900);
+    const iframeHeight = Math.max(2400, cropTop + 1200);
     return '<div style="position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000;">\\n' +
       '  <iframe src="' + safeUrl + '" title="Cropped embedded video page" style="position:absolute;top:-' + cropTop + 'px;left:0;width:100%;height:' + iframeHeight + 'px;border:0;background:#000;" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>\\n' +
       '</div>';
   }
   $('cropTop').addEventListener('input', () => {
     $('cropTopValue').textContent = $('cropTop').value + ' px';
+    const cropTop = Number($('cropTop').value) || 0;
+    $('videoPlayer').style.top = '-' + cropTop + 'px';
+    $('videoPlayer').style.height = Math.max(2400, cropTop + 1200) + 'px';
     if (activePlayerUrl) {
       $('embedCode').value = makeIframeCode(activePlayerUrl);
     }
@@ -295,6 +299,9 @@
     if (!url) return;
     activePlayerUrl = url;
     $('playerUrl').value = url;
+    const cropTop = Number($('cropTop').value) || 0;
+    $('videoPlayer').style.top = '-' + cropTop + 'px';
+    $('videoPlayer').style.height = Math.max(2400, cropTop + 1200) + 'px';
     $('videoPlayer').src = url;
     $('embedCode').value = makeIframeCode(url);
     setStatus('info', 'Player loaded in frame', 'If the player remains blank, the provider may not allow embedding or may require a valid session.');
