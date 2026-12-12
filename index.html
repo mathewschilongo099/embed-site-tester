@@ -44,6 +44,11 @@
     iframe{display:block;width:100%;height:650px;min-height:360px;border:0;background:#05070c}
     .framewrap.mobile iframe{width:390px;max-width:100%;height:780px;margin:auto}
     .framewrap.tablet iframe{width:768px;max-width:100%;height:900px;margin:auto}
+    .player-stage{position:relative;width:100%;aspect-ratio:16/9;min-height:220px;background:#000;border:1px solid #30394b;border-radius:14px;overflow:hidden}
+    .player-stage iframe{width:100%;height:100%;min-height:0;border:0;display:block;background:#000}
+    .player-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .embed-code{width:100%;min-height:110px;margin-top:12px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#070b14;color:#dce6ff;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}
+    .player-note{font-size:.88rem}
     .hint{font-size:.88rem}
     .notice{border-left:3px solid var(--accent2);padding:9px 12px;background:#0b1322;border-radius:0 9px 9px 0}
     footer{font-size:.85rem;text-align:center;color:var(--muted);margin-top:24px}
@@ -127,6 +132,26 @@
       <iframe id="remoteFrame" title="Interactive remote browser viewer" src="about:blank" sandbox="allow-scripts allow-same-origin" allow="clipboard-read; clipboard-write; fullscreen" referrerpolicy="no-referrer" allowfullscreen></iframe>
     </div>
     <p class="notice hint">Some websites (for example, search engines and social networks) deliberately refuse to load inside frames. This is controlled by the website owner and browser security. Use the demo buttons first to confirm the preview itself is working. A frame load event alone cannot prove that the content is visible.</p>
+  </section>
+  <section class="panel" aria-labelledby="player-title">
+    <h2 id="player-title" style="margin:0 0 8px;font-size:1.2rem">Embedded Video Player</h2>
+    <p>Paste an authorized video player embed URL to display it in a responsive 16:9 frame, like a video player on a sports page. The source must allow embedding.</p>
+    <label for="playerUrl">Video player embed URL</label>
+    <div class="urlrow">
+      <input id="playerUrl" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://provider.example/embed/player-id">
+      <button id="showPlayer" type="button">Show player</button>
+    </div>
+    <div class="player-actions">
+      <button id="playerFullscreen" class="secondary" type="button">Enter full screen</button>
+      <button id="copyPlayerUrl" class="secondary" type="button">Copy player URL</button>
+      <button id="copyEmbedCode" class="secondary" type="button">Copy iframe code</button>
+    </div>
+    <div class="player-stage" id="playerStage" style="margin-top:14px">
+      <iframe id="videoPlayer" title="Embedded video player" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+    <label for="embedCode" style="margin-top:14px">Iframe embed code</label>
+    <textarea id="embedCode" class="embed-code" readonly placeholder="The iframe code will appear here after you load a player URL."></textarea>
+    <p class="player-note notice">This tool creates an embed wrapper for a player URL you are authorized to use. It cannot turn a temporary remote-browser session into a permanent video URL or extract protected streams. The permanence depends on the video provider's URL and access policy.</p>
   </section>
   <footer>Standard iframe preview runs in your browser. Advanced mode sends the URL to the configured remote browser provider to create a temporary interactive session.</footer>
 </main>
@@ -218,6 +243,79 @@
     } finally {
       launchButton.disabled = false;
       launchButton.textContent = 'Launch advanced viewer';
+    }
+  });
+  let activePlayerUrl = '';
+  function normalizePlayerUrl() {
+    let value = $('playerUrl').value.trim();
+    if (!value) {
+      setStatus('error', 'Player URL required', 'Paste the direct authorized embed/player URL.');
+      $('playerUrl').focus();
+      return null;
+    }
+    if (!/^[a-zA-Z][a-zA-Z\\d+.-]*:\\/\\//.test(value)) value = 'https://' + value;
+    try {
+      const parsed = new URL(value);
+      if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname) throw new Error('invalid');
+      return parsed.href;
+    } catch {
+      setStatus('error', 'Invalid player URL', 'Use a valid HTTP or HTTPS embed URL.');
+      $('playerUrl').focus();
+      return null;
+    }
+  }
+  function makeIframeCode(url) {
+    const safeUrl = url.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    return '<iframe src="' + safeUrl + '" width="100%" height="500" style="aspect-ratio:16/9;border:0;background:#000" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>';
+  }
+  $('showPlayer').addEventListener('click', () => {
+    const url = normalizePlayerUrl();
+    if (!url) return;
+    activePlayerUrl = url;
+    $('playerUrl').value = url;
+    $('videoPlayer').src = url;
+    $('embedCode').value = makeIframeCode(url);
+    setStatus('info', 'Player loaded in frame', 'If the player remains blank, the provider may not allow embedding or may require a valid session.');
+  });
+  $('playerUrl').addEventListener('keydown', event => {
+    if (event.key === 'Enter') $('showPlayer').click();
+  });
+  $('playerFullscreen').addEventListener('click', async () => {
+    const stage = $('playerStage');
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await stage.requestFullscreen();
+      $('playerFullscreen').textContent = document.fullscreenElement ? 'Exit full screen' : 'Enter full screen';
+    } catch {
+      setStatus('warning', 'Full screen unavailable', 'Your browser did not allow full screen. Try using the player’s own full-screen button.');
+    }
+  });
+  $('copyPlayerUrl').addEventListener('click', async () => {
+    if (!activePlayerUrl) {
+      const url = normalizePlayerUrl();
+      if (!url) return;
+      activePlayerUrl = url;
+    }
+    try {
+      await navigator.clipboard.writeText(activePlayerUrl);
+      setStatus('success', 'Player URL copied', 'The embed player URL was copied.');
+    } catch {
+      $('playerUrl').focus(); $('playerUrl').select();
+      setStatus('warning', 'Copy unavailable', 'The player URL is selected; copy it manually.');
+    }
+  });
+  $('copyEmbedCode').addEventListener('click', async () => {
+    if (!activePlayerUrl) {
+      $('showPlayer').click();
+      if (!activePlayerUrl) return;
+    }
+    const code = $('embedCode').value || makeIframeCode(activePlayerUrl);
+    try {
+      await navigator.clipboard.writeText(code);
+      setStatus('success', 'Iframe code copied', 'Paste the copied iframe code into your website’s HTML embed area.');
+    } catch {
+      $('embedCode').focus(); $('embedCode').select();
+      setStatus('warning', 'Copy unavailable', 'The iframe code is selected; copy it manually.');
     }
   });
   $('load').addEventListener('click', () => loadSite());
