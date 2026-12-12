@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Embed Site Tester</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b1020; --panel:#151d31; --line:#2a3651; --muted:#aab6ce; --accent:#7c9cff; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:16px/1.5 system-ui, sans-serif; background:var(--bg); color:#f4f7ff; }
+    main { max-width:1050px; margin:0 auto; padding:24px 16px 48px; }
+    h1 { margin:0 0 6px; font-size:clamp(1.6rem,5vw,2.2rem); }
+    p { color:var(--muted); }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px; margin:18px 0; }
+    label { display:block; font-weight:650; margin-bottom:8px; }
+    input { width:100%; padding:13px; border-radius:10px; border:1px solid var(--line); background:#0b1020; color:white; }
+    .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+    button { border:0; border-radius:10px; padding:11px 16px; font-weight:700; cursor:pointer; background:var(--accent); color:#071027; }
+    button.secondary { background:#26334d; color:#f4f7ff; }
+    .framewrap { overflow:hidden; border:1px solid var(--line); border-radius:12px; background:#05070c; }
+    iframe { display:block; width:100%; height:min(70vh,700px); min-height:420px; border:0; background:#05070c; }
+    .status { padding:12px; border-radius:10px; background:#0b1020; border:1px solid var(--line); }
+    .small { font-size:.9rem; }
+    code { color:#c9d6ff; overflow-wrap:anywhere; }
+    @media(max-width:600px) { iframe { min-height:360px; height:65vh; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Embed Site Tester</h1>
+  <p>Try displaying a website in an iframe to see whether its owner permits framing.</p>
+  <section class="panel">
+    <label for="url">Website URL</label>
+    <input id="url" type="url" inputmode="url" placeholder="https://example.com" />
+    <div class="actions">
+      <button id="load">Load in frame</button>
+      <button class="secondary" id="open">Open in new tab</button>
+      <button class="secondary" id="clear">Clear</button>
+    </div>
+    <p class="small">For best results, use HTTPS URLs. This tool only tests ordinary iframe display; it does not extract streams or bypass access controls.</p>
+  </section>
+  <section class="panel">
+    <div class="status" id="status" role="status">Waiting for a URL.</div>
+    <div class="framewrap" style="margin-top:14px">
+      <iframe id="frame" title="Embedded site test" src="about:blank" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; autoplay; picture-in-picture" allowfullscreen></iframe>
+    </div>
+    <p class="small">Important: a blank frame may mean the site blocks embedding, requires cookies/login, or uses browser restrictions. Browsers do not expose a reliable reason to this tester.</p>
+  </section>
+</main>
+<script>
+  const urlInput = document.querySelector('#url');
+  const frame = document.querySelector('#frame');
+  const status = document.querySelector('#status');
+  function validUrl() {
+    try {
+      const u = new URL(urlInput.value.trim());
+      if (!['http:', 'https:'].includes(u.protocol)) throw new Error();
+      return u.href;
+    } catch {
+      status.textContent = 'Enter a valid http:// or https:// URL.';
+      return null;
+    }
+  }
+  document.querySelector('#load').addEventListener('click', () => {
+    const url = validUrl();
+    if (!url) return;
+    frame.src = url;
+    status.textContent = 'Attempting to load: ' + url + ' — check the frame below.';
+  });
+  document.querySelector('#open').addEventListener('click', () => {
+    const url = validUrl();
+    if (url) window.open(url, '_blank', 'noopener,noreferrer');
+  });
+  document.querySelector('#clear').addEventListener('click', () => {
+    urlInput.value = '';
+    frame.src = 'about:blank';
+    status.textContent = 'Cleared. Waiting for a URL.';
+  });
+  urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') document.querySelector('#load').click(); });
+</script>
+</body>
+</html>
