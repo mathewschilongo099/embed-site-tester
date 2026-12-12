@@ -52,7 +52,7 @@
   <header>
     <div class="eyebrow">Website utility</div>
     <h1>Embed Site Tester</h1>
-    <p>Check whether a website allows itself to be shown inside an iframe. Preview it, try different screen sizes, or open it separately.</p>
+    <p>Preview websites inside a frame, test screen sizes, and check whether the site supports embedding.</p>
   </header>
 
   <section class="panel" aria-labelledby="input-title">
@@ -70,9 +70,9 @@
     </div>
     <div class="quicklinks" aria-label="Example websites">
       <span class="hint">Try examples:</span>
-      <button class="ghost sample" data-url="https://example.com" type="button">Example.com</button>
-      <button class="ghost sample" data-url="https://www.wikipedia.org" type="button">Wikipedia</button>
-      <button class="ghost sample" data-url="https://www.google.com" type="button">Google</button>
+      <button class="ghost sample" data-url="https://example.com" type="button">Example.com · demo</button>
+      <button class="ghost sample" data-url="https://httpbin.org/html" type="button">HTTPBin · HTML demo</button>
+      <button class="ghost sample" data-url="https://info.cern.ch" type="button">CERN · simple website</button>
     </div>
     <div class="options">
       <div>
@@ -111,7 +111,7 @@
     <div class="framewrap" id="framewrap">
       <iframe id="frame" title="Website preview" src="about:blank" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; autoplay; picture-in-picture" allowfullscreen></iframe>
     </div>
-    <p class="notice hint">Important: this tool cannot bypass a website's embedding restrictions. If a site blocks iframe display, the preview may be blank or show an error. Browser security also prevents this tool from reading the embedded page to confirm whether it fully rendered.</p>
+    <p class="notice hint">Some websites (for example, search engines and social networks) deliberately refuse to load inside frames. This is controlled by the website owner and browser security. Use the demo buttons first to confirm the preview itself is working. A frame load event alone cannot prove that the content is visible.</p>
   </section>
   <footer>Simple, browser-based iframe testing. No URL is sent to a separate testing server by this page.</footer>
 </main>
@@ -206,7 +206,7 @@
     if (!currentUrl || frame.src === 'about:blank') return;
     clearTimeout(loadTimer);
     const seconds = Math.max(0.1, (Date.now() - loadStartedAt) / 1000).toFixed(1);
-    setStatus('success', 'Frame load event received', 'The browser fired the iframe load event after ' + seconds + ' seconds. This does not guarantee the website content is visible; some sites block framing.');
+    setStatus('success', 'Frame load event received', 'The browser fired the iframe load event after ' + seconds + ' seconds. If the preview is blank, the site may have blocked framing; browsers do not expose that block to this page.');
   });
   $('view').addEventListener('change', () => {
     framewrap.classList.remove('mobile', 'tablet');
