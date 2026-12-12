@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/remote-view.js": {
+      "maxDuration": 60
+    }
+  }
+}
